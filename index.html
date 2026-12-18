@@ -1,0 +1,427 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#237e82">
+<title>肺癌術後居家傷口照護</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,"Noto Sans TC",sans-serif;background:#f1f6f6;color:#263b40}
+header{background:#237e82;color:white;padding:22px 16px;text-align:center}
+header h2{margin:0 0 6px}
+main{max-width:650px;margin:auto;padding:16px}
+nav{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:15px}
+button{border:0;border-radius:9px;padding:11px 14px;background:#e1eeee;color:#20585a;font-weight:bold;cursor:pointer}
+button.active,.primary{background:#237e82;color:white}
+.card{background:white;padding:17px;border-radius:14px;margin-bottom:14px;box-shadow:0 2px 8px #0000000c}
+h3{margin-top:0;color:#237e82}
+input,select,textarea{width:100%;padding:11px;margin:7px 0 13px;border:1px solid #ccd9d9;border-radius:8px;font-size:16px}
+label{font-size:14px;font-weight:bold}
+.full{width:100%}
+img{max-width:100%;max-height:240px;object-fit:contain;border-radius:10px}
+.item{border-bottom:1px solid #eee;padding:12px 0}
+.notice{background:#fff4df;padding:13px;border-radius:10px;font-size:14px;line-height:1.7}
+.small{font-size:13px;color:#718080}
+.hidden{display:none}
+.login-card{text-align:center;margin-top:35px}
+.login-icon{font-size:48px;margin-bottom:10px}
+.error{color:#c0392b;font-size:14px}
+</style>
+</head>
+<body>
+
+<header>
+<h2>🩺 肺癌術後居家傷口照護</h2>
+<div>居家傷口追蹤與遠距關懷平台</div>
+</header>
+
+<main>
+
+<div class="card">
+<label>使用身分</label>
+<select id="role" onchange="changeRole()">
+<option value="patient">病人端</option>
+<option value="staff">醫護人員端</option>
+</select>
+</div>
+
+<nav id="nav"></nav>
+<div id="content"></div>
+
+</main>
+
+<script>
+let records=[];
+let messages=[];
+let tab="home";
+let photo="";
+let staffAuthenticated=false;
+
+const STAFF_PASSWORD="123456";
+
+const $=id=>document.getElementById(id);
+
+// 身分切換
+function changeRole(){
+if($("role").value==="staff"){
+staffAuthenticated=false;
+tab="dashboard";
+}else{
+tab="home";
+}
+render();
+}
+
+// 登入醫護人員
+function staffLogin(){
+let password=$("staffPassword").value;
+
+if(password===STAFF_PASSWORD){
+staffAuthenticated=true;
+tab="dashboard";
+render();
+}else{
+$("loginError").textContent="密碼錯誤，請重新輸入。";
+$("staffPassword").value="";
+}
+}
+
+// 醫護人員登出
+function staffLogout(){
+staffAuthenticated=false;
+$("role").value="patient";
+tab="home";
+render();
+alert("已安全登出醫護人員端");
+}
+
+function render(){
+
+let staff=$("role").value==="staff";
+
+// 尚未登入醫護端，只顯示登入畫面
+if(staff&&!staffAuthenticated){
+
+$("nav").innerHTML="";
+
+$("content").innerHTML=`
+<div class="card login-card">
+<div class="login-icon">🔐</div>
+<h3>醫護人員專屬登入</h3>
+<p>此區域僅限授權醫護人員使用。</p>
+
+<form onsubmit="event.preventDefault();staffLogin();">
+<label>醫護人員登入密碼</label>
+<input
+type="password"
+id="staffPassword"
+placeholder="請輸入登入密碼"
+autocomplete="current-password"
+required
+>
+<button class="primary full" type="submit">
+登入醫護管理中心
+</button>
+</form>
+
+<p id="loginError" class="error"></p>
+
+<div class="notice">
+🔒 醫護人員端為限制進入區域，請勿將登入密碼提供給他人。
+</div>
+</div>`;
+
+return;
+}
+
+let tabs=staff?[
+["dashboard","照護總覽"],
+["records","傷口紀錄"],
+["messages","病人詢問"]
+]:[
+["home","首頁"],
+["upload","傷口上傳"],
+["education","換藥教學"],
+["diary","照護日記"],
+["chat","線上詢問"]
+];
+
+if(!tabs.some(x=>x[0]===tab)){
+tab=tabs[0][0];
+}
+
+$("nav").innerHTML=
+tabs.map(x=>`
+<button class="${tab===x[0]?'active':''}"
+onclick="tab='${x[0]}';render()">
+${x[1]}
+</button>
+`).join("")+
+(staff?`
+<button onclick="staffLogout()">
+登出
+</button>`:"");
+
+let html="";
+
+// 病人首頁
+if(tab==="home")html=`
+<div class="card">
+<h3>您好，王小姐 ❤️</h3>
+<p>歡迎使用肺癌術後居家照護平台。</p>
+<p>術後第 7 天｜今日傷口照護</p>
+<button class="primary full" onclick="tab='upload';render()">
+＋ 新增傷口紀錄
+</button>
+</div>
+<div class="card">
+<h3>今日照護任務</h3>
+<p>☐ 觀察傷口外觀</p>
+<p>☐ 依照醫囑更換敷料</p>
+<p>☐ 記錄疼痛及傷口狀況</p>
+</div>
+<div class="notice">
+⚠️ 若有傷口紅腫惡化、膿液、發燒、持續出血或傷口裂開，請儘速聯絡醫療團隊。若有呼吸困難或大量出血，請立即就醫。
+</div>`;
+
+// 傷口上傳
+if(tab==="upload")html=`
+<div class="card">
+<h3>📷 傷口照片及狀況紀錄</h3>
+<label>選擇照片</label>
+<input type="file" accept="image/*" id="file" onchange="preview(this)">
+<div id="preview"></div>
+
+<label>紀錄日期</label>
+<input type="date" id="date">
+
+<label>疼痛程度（0～10）</label>
+<input type="number" id="pain" min="0" max="10" value="2">
+
+<label>傷口外觀</label>
+<select id="appearance">
+<option>看起來正常</option>
+<option>有些紅腫</option>
+<option>有滲液</option>
+<option>有出血</option>
+<option>傷口裂開</option>
+<option>其他異常</option>
+</select>
+
+<label>是否發燒</label>
+<select id="fever">
+<option>沒有</option>
+<option>有</option>
+<option>不確定</option>
+</select>
+
+<label>換藥情形</label>
+<select id="dressing">
+<option>已完成換藥</option>
+<option>尚未換藥</option>
+<option>由家人協助</option>
+</select>
+
+<label>其他說明</label>
+<textarea id="notes" rows="3" placeholder="請輸入傷口狀況"></textarea>
+
+<button class="primary full" onclick="saveRecord()">儲存紀錄</button>
+<p id="result" class="small"></p>
+</div>`;
+
+// 換藥教學
+if(tab==="education")html=`
+<div class="card">
+<h3>🧼 居家換藥教學</h3>
+<p>① 換藥前確實洗手。</p>
+<p>② 準備醫護人員指定的換藥用品。</p>
+<p>③ 依照出院指導移除舊敷料。</p>
+<p>④ 觀察傷口是否有紅腫、疼痛或滲液。</p>
+<p>⑤ 依照醫囑清潔並覆蓋新敷料。</p>
+<p>⑥ 完成後記錄傷口狀況。</p>
+</div>
+<div class="card">
+<h3>日常保養注意事項</h3>
+<p>• 依照醫囑決定傷口是否可以碰水。</p>
+<p>• 避免衣物摩擦或拉扯傷口。</p>
+<p>• 不自行使用未經醫師指示的藥膏。</p>
+<p>• 均衡飲食、充分休息。</p>
+<p>• 依照醫療團隊指示恢復活動。</p>
+</div>`;
+
+// 病人照護日記
+if(tab==="diary")html=`
+<div class="card">
+<h3>📖 傷口恢復日記</h3>
+${records.length?
+records.slice().reverse().map(recordHTML).join("")
+:"目前尚無紀錄。"}
+</div>`;
+
+// 病人線上詢問
+if(tab==="chat")html=`
+<div class="card">
+<h3>💬 詢問醫護人員</h3>
+<div id="chat">${chatHTML()}</div>
+<textarea id="question" placeholder="請輸入您的問題"></textarea>
+<button class="primary full" onclick="sendMessage()">傳送問題</button>
+</div>
+<div class="notice">
+此為展示訊息功能，尚未連接醫院。緊急症狀請直接就醫，不要等待線上回覆。
+</div>`;
+
+// 醫護照護總覽
+if(tab==="dashboard")html=`
+<div class="card">
+<h3>🏥 醫護管理中心</h3>
+<p>歡迎進入醫護人員專屬管理區域。</p>
+<hr>
+<p>示範病人：王小姐、陳先生</p>
+<p>傷口紀錄數：${records.length}</p>
+<p>待關注紀錄：${records.filter(r=>r.alert).length}</p>
+<p>待回覆問題：${messages.filter(m=>!m.reply).length}</p>
+</div>`;
+
+// 醫護查看所有紀錄
+if(tab==="records")html=`
+<div class="card">
+<h3>🏥 病人傷口紀錄</h3>
+${records.length?
+records.slice().reverse().map(recordHTML).join("")
+:"尚無紀錄。"}
+</div>`;
+
+// 醫護查看病人問題
+if(tab==="messages")html=`
+<div class="card">
+<h3>💬 病人詢問</h3>
+${messages.map((m,i)=>`
+<div class="item">
+<b>問題 ${i+1}</b>
+<p>${safe(m.text)}</p>
+${m.reply?
+`<p>🏥 醫護回覆：${safe(m.reply)}</p>`:
+`
+<textarea id="reply${i}" placeholder="輸入回覆"></textarea>
+<button onclick="reply(${i})">回覆</button>
+`}
+</div>
+`).join("")||"目前沒有訊息"}
+</div>`;
+
+$("content").innerHTML=html;
+}
+
+// 防止輸入內容直接變成HTML
+function safe(s){
+return String(s||"").replace(/[&<>"']/g,c=>({
+"&":"&amp;",
+"<":"&lt;",
+">":"&gt;",
+'"':"&quot;",
+"'":"&#39;"
+}[c]));
+}
+
+// 照片預覽
+function preview(el){
+let f=el.files[0];
+if(!f)return;
+
+if(f.size>5*1024*1024){
+alert("照片請小於 5MB");
+el.value="";
+return;
+}
+
+let reader=new FileReader();
+
+reader.onload=()=>{
+photo=reader.result;
+$("preview").innerHTML=`<img src="${photo}">`;
+};
+
+reader.readAsDataURL(f);
+}
+
+// 儲存傷口紀錄
+function saveRecord(){
+
+let appearance=$("appearance").value;
+let fever=$("fever").value;
+let pain=Number($("pain").value);
+
+if(!Number.isFinite(pain)||pain<0||pain>10){
+alert("請輸入 0 至 10 的疼痛分數");
+return;
+}
+
+records.push({
+date:$("date").value||new Date().toLocaleDateString(),
+pain,
+appearance,
+fever,
+dressing:$("dressing").value,
+notes:$("notes").value,
+image:photo,
+alert:appearance!=="看起來正常"||fever==="有"
+});
+
+photo="";
+
+alert("傷口紀錄已儲存！");
+tab="diary";
+render();
+}
+
+// 傷口紀錄顯示
+function recordHTML(r){
+return `
+<div class="item">
+<b>${safe(r.date)}</b>
+<p>傷口：${safe(r.appearance)}</p>
+<p>疼痛：${r.pain}/10｜發燒：${safe(r.fever)}</p>
+<p>換藥：${safe(r.dressing)}</p>
+<p>${safe(r.notes)}</p>
+${r.image?`<img src="${r.image}">`:""}
+</div>`;
+}
+
+// 傳送問題
+function sendMessage(){
+let q=$("question").value.trim();
+if(!q)return;
+
+messages.push({
+text:q,
+reply:""
+});
+
+render();
+}
+
+// 病人端訊息顯示
+function chatHTML(){
+return messages.map(m=>`
+<div class="item">
+🙋 ${safe(m.text)}
+${m.reply?`<p>🏥 ${safe(m.reply)}</p>`:""}
+</div>
+`).join("")||"您好，請輸入想詢問的問題。";
+}
+
+// 醫護人員回覆
+function reply(i){
+let value=$("reply"+i).value.trim();
+if(!value)return;
+
+messages[i].reply=value;
+render();
+}
+
+render();
+</script>
+</body>
+</html>
